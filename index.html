@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Minha Declaração — 1 música por mês</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#0b1220; --accent:#1db954; --muted:#9aa6b2;
+    --card:#0e1a26; --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#071019 0%, #071827 100%); color:#e6eef3;}
+  .app{display:flex;min-height:100vh;padding:28px;gap:24px;}
+  .sidebar{
+    width:260px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+    border-radius:12px;padding:18px;box-shadow:0 6px 20px rgba(2,6,23,0.6);
+  }
+  .brand{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#53c77f);display:flex;align-items:center;justify-content:center;font-weight:700;color:#052017}
+  h1{font-size:16px;margin:0}
+  p.lead{margin:4px 0 14px;color:var(--muted);font-size:13px}
+  .months{display:flex;flex-direction:column;gap:8px;max-height:64vh;overflow:auto;padding-right:6px}
+  .month{
+    display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;cursor:pointer;
+    transition:transform .12s, background .12s; user-select:none;
+  }
+  .month:hover{transform:translateX(4px)}
+  .month .dot{width:42px;height:42px;background:var(--glass);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:600}
+  .month .meta{display:flex;flex-direction:column}
+  .month .meta .title{font-size:14px}
+  .month .meta .sub{font-size:12px;color:var(--muted)}
+  .month.active{background:linear-gradient(90deg, rgba(29,185,84,0.08), transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);}
+
+  .main{flex:1;display:flex;flex-direction:column;gap:18px;}
+  .cover-area{display:flex;gap:20px;align-items:center}
+  .cover{
+    width:300px;height:300px;border-radius:14px;background:#0b1116;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 10px 30px rgba(2,6,23,0.6);
+  }
+  .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .info{flex:1}
+  .info h2{margin:0;font-size:20px}
+  .info p{margin:8px 0;color:var(--muted)}
+  .controls{display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);padding:16px;border-radius:12px}
+  .player-row{display:flex;align-items:center;gap:14px}
+  .big-play{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#042017;font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 6px 18px rgba(29,185,84,0.18)}
+  .time{min-width:52px;color:var(--muted);font-size:13px;text-align:center}
+  input[type="range"]{width:100%;accent-color:var(--accent)}
+  .progress-wrap{display:flex;gap:8px;align-items:center}
+  footer{margin-top:auto;color:var(--muted);font-size:13px;text-align:center;padding:8px}
+  /* responsive */
+  @media (max-width:860px){
+    .app{flex-direction:column;padding:16px}
+    .sidebar{width:100%;display:flex;overflow:auto}
+    .cover-area{flex-direction:column;align-items:center}
+    .cover{width:260px;height:260px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Meses">
+    <div class="brand">
+      <div class="logo">AM</div>
+      <div>
+        <h1>Para você, amor</h1>
+        <p class="lead">12 músicas, 12 meses — cada uma com uma lembrança nossa.</p>
+      </div>
+    </div>
+
+    <div class="months" id="monthsList">
+      <!-- JS vai popular aqui -->
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:12px">Toque no mês para ouvir a música e ver a foto.</p>
+  </aside>
+
+  <main class="main">
+    <div class="cover-area">
+      <div class="cover" id="cover">
+        <img src="images/placeholder.jpg" alt="Capa" id="coverImg">
+      </div>
+      <div class="info">
+        <h2 id="songTitle">Selecione um mês</h2>
+        <p id="songDesc">Aqui vai a nossa memória — foto e a música que escolhi pra cada mês.</p>
+
+        <div class="controls" role="region" aria-label="Player">
+          <div class="player-row">
+            <button class="big-play" id="playBtn" title="Play/Pause">►</button>
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1">
+                  <div id="currentTime" style="color:var(--muted);font-size:13px">00:00</div>
+                  <div class="progress-wrap">
+                    <input type="range" id="seek" value="0" min="0" max="100" />
+                  </div>
+                </div>
+                <div class="time" id="duration">00:00</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+            <button id="prevBtn" title="Anterior" style="padding:8px;border-radius:8px;background:var(--glass);border:none;cursor:pointer">⟮</button>
+            <button id="nextBtn" title="Próxima" style="padding:8px;border-radius:8px;background:var(--glass);border:none;cursor:pointer">⟯</button>
+            <div style="flex:1"></div>
+            <button id="downloadBtn" title="Baixar música" style="padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.04);cursor:pointer;color:var(--muted)">Baixar</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <audio id="audio" preload="metadata"></audio>
+
+    <footer>
+      Feito com ❤️ — Personalize as imagens em <code>images/</code> e áudios em <code>audio/</code>.
+    </footer>
+  </main>
+</div>
+
+<script>
+/*
+  Como usar:
+  - Coloque suas capas em images/month1.jpg ... month12.jpg
+  - Coloque os arquivos de áudio em audio/month1.mp3 ... month12.mp3
+  - Edite o array abaixo para mudar títulos, descrições e caminhos.
+*/
+
+const tracks = [
+  {id:1, title:"Março — Nosso começo", desc:"A noite em que tudo começou ", img:"images/month1.jpg", audio:"audio/month1.mp3"},
+  {id:2, title:"Abril — O Nosso Primeiro mes juntos", desc:"Lembrança do festival", img:"images/month2.jpg", audio:"audio/month2.mp3"},
+  {id:3, title:"Maio — A alegria de estar com tigo é indiscritivel", desc:"Você com o seu jeito de ser arranca as risadas mais sinceras da minha vida", img:"images/month3.jpg", audio:"audio/month3.mp3"},
+  {id:4, title:"Junho — O seu lindo sorriso", desc:"Filme, sua companhia e seu sorriso sao o melhor date da minha vida", img:"images/month4.jpg", audio:"audio/month4.mp3"},
+  {id:5, title:"Julho — Amor", desc:"Obriga por ser essa mulher incrivel em minha vida!!!", img:"images/month5.jpg", audio:"audio/month5.mp3"},
+  {id:6, title:"Agosto — Descupas", desc:"Descupa por todas as vezes que eu causei preocupacões, Descupa Pelas vezes q eu dormi e te deixei preocupada AMOR", img:"images/month6.jpg", audio:"audio/month6.mp3"},
+  {id:7, title:"Setembro — Promessas ", desc:"Amor, eu prometo que vou sempre tentar ser o meu Melhor pra você!!!", img:"images/month7.jpg", audio:"audio/month7.mp3"},
+  {id:8, title:"Outubro — Obrigado", desc:"Obrigado Amor, por ser essa pessoa incrivel, maravilhosa e meu presente de Deus, obrigado por me aproximar de Deus amor, por ser o meu porto seguro", img:"images/month8.jpg", audio:"audio/month8.mp3"},
+  {id:9, title:"Novembro — Chuva", desc:"Eu te amo muito, obrigado por existir amor", img:"images/month9.jpg", audio:"audio/month9.mp3"},
+  {id:10, title:"Dezembro — Noite das luzes", desc:"Esse vai ser nosso primeiro Natal juntos, espero que seja o primeiro de muitos", img:"images/month10.jpg", audio:"audio/month10.mp3"},
+  {id:11, title:"Loading... — Saiba que eu quero te fazer muito feliz", desc:"Lendo sonhos juntos", img:"images/month11.jpg", audio:"audio/month11.mp3"},
+  {id:12, title:"Futuro — Nosso presente", desc:"O melhor de nós", img:"images/month12.jpg", audio:"audio/month12.mp3"},
+];
+
+const monthsList = document.getElementById('monthsList');
+const coverImg = document.getElementById('coverImg');
+const songTitle = document.getElementById('songTitle');
+const songDesc = document.getElementById('songDesc');
+const audio = document.getElementById('audio');
+const playBtn = document.getElementById('playBtn');
+const seek = document.getElementById('seek');
+const currentTime = document.getElementById('currentTime');
+const duration = document.getElementById('duration');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+
+let currentIndex = 0;
+
+// popula sidebar
+tracks.forEach((t, i) => {
+  const el = document.createElement('div');
+  el.className = 'month';
+  el.dataset.index = i;
+  el.innerHTML = `
+    <div class="dot">${String(i+1).padStart(2,'0')}</div>
+    <div class="meta">
+      <div class="title">${t.title}</div>
+      <div class="sub">${t.desc}</div>
+    </div>
+  `;
+  el.addEventListener('click', () => selectTrack(i, true));
+  monthsList.appendChild(el);
+});
+
+// seleciona faixa
+function selectTrack(index, play = false) {
+  currentIndex = index;
+  const t = tracks[index];
+  // marca ativo
+  document.querySelectorAll('.month').forEach((m,idx)=> {
+    m.classList.toggle('active', idx===index);
+  });
+  songTitle.textContent = t.title;
+  songDesc.textContent = t.desc;
+  coverImg.src = t.img;
+  audio.src = t.audio;
+  downloadBtn.onclick = () => {
+    // baixa arquivo (abre em nova aba)
+    window.open(t.audio, '_blank');
+  }
+  // carregar metadados
+  audio.load();
+  // tenta dar play se foi disparado por clique (play = true)
+  if(play) {
+    audio.play().then(()=> {
+      playBtn.textContent = '❚❚';
+    }).catch(err => {
+      // se navegador bloquear autoplay, troque o ícone somente
+      playBtn.textContent = '►';
+      console.warn('Autoplay bloqueado, clique play para ouvir.', err);
+    });
+  } else {
+    playBtn.textContent = '►';
+  }
+}
+
+// controles
+playBtn.addEventListener('click', () => {
+  if (!audio.src) return;
+  if(audio.paused){
+    audio.play();
+    playBtn.textContent = '❚❚';
+  } else {
+    audio.pause();
+    playBtn.textContent = '►';
+  }
+});
+
+prevBtn.addEventListener('click', () => {
+  const prev = (currentIndex - 1 + tracks.length) % tracks.length;
+  selectTrack(prev, true);
+});
+nextBtn.addEventListener('click', () => {
+  const next = (currentIndex + 1) % tracks.length;
+  selectTrack(next, true);
+});
+
+// update progress
+audio.addEventListener('timeupdate', () => {
+  if(audio.duration){
+    const percent = (audio.currentTime / audio.duration) * 100;
+    seek.value = percent;
+    currentTime.textContent = formatTime(audio.currentTime);
+    duration.textContent = formatTime(audio.duration);
+  }
+});
+seek.addEventListener('input', () => {
+  if(audio.duration){
+    const time = (seek.value / 100) * audio.duration;
+    audio.currentTime = time;
+  }
+});
+audio.addEventListener('ended', () => {
+  // avança automaticamente ao terminar
+  const next = (currentIndex + 1) % tracks.length;
+  selectTrack(next, true);
+});
+
+audio.addEventListener('loadedmetadata', () => {
+  duration.textContent = formatTime(audio.duration || 0);
+});
+
+function formatTime(t){
+  if(!t || isNaN(t)) return '00:00';
+  const m = Math.floor(t/60);
+  const s = Math.floor(t%60);
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+// inicializa com o primeiro
+selectTrack(0, false);
+</script>
+</body>
+</html>
